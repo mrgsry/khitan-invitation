@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <path id="kelopak" d="M80 71C68 59 67 41 80 24c13 17 12 35 0 47Z"/>
+    <path id="kelopak-dalam" d="M80 73C74 65 73 56 80 47c7 9 6 18 0 26Z"/>
+    <circle id="titik" cx="80" cy="15" r="1.8"/>
+  </defs>
+  <g fill="#c9a24b" fill-opacity=".12" stroke="#b08a3e" stroke-width="2.2" stroke-linejoin="round">
+    <use href="#kelopak"/>
+    <use href="#kelopak" transform="rotate(45 80 80)"/>
+    <use href="#kelopak" transform="rotate(90 80 80)"/>
+    <use href="#kelopak" transform="rotate(135 80 80)"/>
+    <use href="#kelopak" transform="rotate(180 80 80)"/>
+    <use href="#kelopak" transform="rotate(225 80 80)"/>
+    <use href="#kelopak" transform="rotate(270 80 80)"/>
+    <use href="#kelopak" transform="rotate(315 80 80)"/>
+    <use href="#kelopak-dalam" transform="rotate(22.5 80 80)"/>
+    <use href="#kelopak-dalam" transform="rotate(67.5 80 80)"/>
+    <use href="#kelopak-dalam" transform="rotate(112.5 80 80)"/>
+    <use href="#kelopak-dalam" transform="rotate(157.5 80 80)"/>
+    <use href="#kelopak-dalam" transform="rotate(202.5 80 80)"/>
+    <use href="#kelopak-dalam" transform="rotate(247.5 80 80)"/>
+    <use href="#kelopak-dalam" transform="rotate(292.5 80 80)"/>
+    <use href="#kelopak-dalam" transform="rotate(337.5 80 80)"/>
+  </g>
+  <g fill="none" stroke="#b08a3e" stroke-width="1.7" stroke-linejoin="round">
+    <rect x="67" y="67" width="26" height="26"/>
+    <rect x="67" y="67" width="26" height="26" transform="rotate(45 80 80)"/>
+    <circle cx="80" cy="80" r="2.5" fill="#c9a24b" stroke="none"/>
+  </g>
+  <g fill="#c9a24b" opacity=".7">
+    <use href="#titik"/>
+    <use href="#titik" transform="rotate(45 80 80)"/>
+    <use href="#titik" transform="rotate(90 80 80)"/>
+    <use href="#titik" transform="rotate(135 80 80)"/>
+    <use href="#titik" transform="rotate(180 80 80)"/>
+    <use href="#titik" transform="rotate(225 80 80)"/>
+    <use href="#titik" transform="rotate(270 80 80)"/>
+    <use href="#titik" transform="rotate(315 80 80)"/>
+  </g>
+</svg>
