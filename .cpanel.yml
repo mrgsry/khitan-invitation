@@ -1,0 +1,7 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/sipusaka/public_html/invitation.hnetdev.web.id/
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/cp -R * $DEPLOYPATH
+    - if [ -f ./.htaccess ]; then /bin/cp ./.htaccess $DEPLOYPATH; fi
