@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Generator Link &amp; Broadcast WA — Undangan Khitanan</title>
+  <meta name="description" content="Buat link undangan personal dan kirim pesan WhatsApp untuk banyak tamu sekaligus.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0f5132">
+  <link rel="icon" href="assets/img/pattern.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/generate.css">
+</head>
+<body>
+  <header class="gen-header">
+    <div class="gen-wrap gen-header__inner">
+      <p class="eyebrow gen-eyebrow">Toolkit Undangan</p>
+      <h1 class="gen-title">Generator Link &amp; Broadcast WhatsApp</h1>
+      <p class="gen-sub" id="genSub"></p>
+    </div>
+  </header>
+
+  <main class="gen-wrap gen-main">
+    <div class="gen-grid">
+      <div class="gen-col">
+
+        <!-- 1 · DATA TAMU -->
+        <section class="panel" aria-labelledby="panelGuestTitle">
+          <h2 class="panel__title" id="panelGuestTitle">1 · Data Tamu</h2>
+          <p class="panel__lead">Satu tamu satu baris. Tulis nama saja, atau tambahkan nomor WhatsApp
+            dipisah koma agar pesan bisa langsung dikirim ke kontaknya.</p>
+
+          <div class="field">
+            <label class="field__label" for="guestInput">Daftar tamu</label>
+            <textarea id="guestInput" class="textarea" rows="10"
+              placeholder="Bapak Hasan, 6281234567890&#10;Bu Aminah dan Keluarga&#10;Pak Budi, 081234567890"></textarea>
+          </div>
+          <p class="hint">Format tiap baris: <strong>Nama</strong> atau <strong>Nama, 628xxxxxxxxxx</strong> —
+            pemisah boleh koma, titik koma, atau tab (bisa tempel langsung dari Excel).
+            Nama maksimal 60 karakter; nomor boleh 08… (otomatis jadi 62…).</p>
+
+          <div class="row-actions">
+            <label class="btn btn--ghost btn--sm" for="csvFile">Impor CSV</label>
+            <input type="file" id="csvFile" class="visually-hidden" accept=".csv,text/csv">
+            <button type="button" class="btn btn--ghost btn--sm" id="sampleBtn">Isi Contoh</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="clearBtn">Kosongkan</button>
+          </div>
+
+          <button type="button" class="btn btn--gold btn--block" id="generateBtn">Buat Link Undangan</button>
+        </section>
+
+        <!-- 2 · PESAN WHATSAPP -->
+        <section class="panel" aria-labelledby="panelMsgTitle">
+          <h2 class="panel__title" id="panelMsgTitle">2 · Pesan WhatsApp</h2>
+          <p class="panel__lead">Pilih preset copywriting lalu sesuaikan. Placeholder diisi otomatis
+            dari <code>data/config.js</code>.</p>
+
+          <div class="field">
+            <label class="field__label" for="presetSelect">Preset copywriting</label>
+            <select id="presetSelect" class="input">
+              <option value="formal">Formal — undangan resmi</option>
+              <option value="santai">Santai — akrab &amp; ringan</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="baseUrl">Alamat undangan (base URL)</label>
+            <input type="url" id="baseUrl" class="input" spellcheck="false"
+              placeholder="https://domain-anda.com/">
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="messageTemplate">Isi pesan</label>
+            <textarea id="messageTemplate" class="textarea" rows="14" spellcheck="false"></textarea>
+          </div>
+
+          <div class="chips" id="chipRow" aria-label="Sisipkan placeholder ke pesan">
+            <button type="button" class="chip" data-chip="nama">{nama}</button>
+            <button type="button" class="chip" data-chip="anak">{anak}</button>
+            <button type="button" class="chip" data-chip="tanggal">{tanggal}</button>
+            <button type="button" class="chip" data-chip="waktu">{waktu}</button>
+            <button type="button" class="chip" data-chip="lokasi">{lokasi}</button>
+            <button type="button" class="chip" data-chip="host">{host}</button>
+            <button type="button" class="chip" data-chip="link">{link}</button>
+          </div>
+          <p class="hint">Template tersimpan otomatis di browser ini.</p>
+        </section>
+
+      </div>
+
+      <!-- 3 · HASIL -->
+      <section class="panel panel--result" aria-labelledby="panelResultTitle">
+        <h2 class="panel__title" id="panelResultTitle">3 · Link &amp; Broadcast</h2>
+        <p class="summary" id="resultSummary" aria-live="polite">Belum ada data. Isi daftar tamu lalu
+          tekan “Buat Link Undangan”.</p>
+
+        <div class="row-actions" id="bulkActions" hidden>
+          <button type="button" class="btn btn--primary btn--sm" id="copyAllLinks">Salin Semua Link</button>
+          <button type="button" class="btn btn--primary btn--sm" id="copyAllMessages">Salin Semua Pesan</button>
+        </div>
+
+        <div class="guest-list" id="guestList"></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data/config.js"></script>
+  <script src="js/generate.js" defer></script>
+</body>
+</html>

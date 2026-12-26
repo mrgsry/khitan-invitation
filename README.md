@@ -421,6 +421,27 @@ Nama dibatasi 60 karakter, spasi dirapikan, dan selalu dimasukkan sebagai teks
 (bukan HTML), jadi tidak bisa dipakai untuk menyisipkan tag/script. Tanpa `?to=`,
 blok tamu di amplop disembunyikan dan bagian Salam & Doa menampilkan `— Sahabat —`.
 
+## Generator Link & Broadcast WA
+
+Untuk membagikan ke banyak tamu sekaligus, buka **`generate.html`** (halaman toolkit
+khusus host, tidak terindeks mesin pencari):
+
+1. **Data Tamu** — tulis satu tamu per baris, atau tempel langsung dari Excel:
+   `Bapak Hasan, 6281234567890` (nama + nomor WA) atau cukup `Bu Aminah dan Keluarga`.
+   Bisa juga impor CSV (kolom 1 nama, kolom 2 nomor opsional). Nomor `08…` otomatis
+   menjadi `62…`.
+2. **Pesan WhatsApp** — pilih preset copywriting (Formal/Santai) lalu sesuaikan.
+   Placeholder `{nama}`, `{anak}`, `{tanggal}`, `{waktu}`, `{lokasi}`, `{host}`,
+   `{link}` terisi otomatis dari `data/config.js`. Base URL default mengarah ke
+   `https://invitation.hnetdev.web.id/` (bisa diganti manual di kolomnya).
+   Template dan base URL tersimpan otomatis di browser.
+3. **Buat Link Undangan** — tiap tamu mendapat kartu berisi link personal
+   (`?to=…`), tombol **Kirim WhatsApp** (`wa.me/<nomor>?text=…`, tanpa nomor
+   membuka pemilih kontak), **Salin Link**, **Salin Pesan**, dan **Preview**, plus
+   aksi massal **Salin Semua Link/Pesan** untuk broadcast cepat.
+
+Halaman ini murni statis (client-side); tidak ada data yang dikirim ke server.
+
 ## Deploy
 
 ### Netlify Drop (paling cepat)
