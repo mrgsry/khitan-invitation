@@ -9,7 +9,7 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Undangan Khitanan">
   <meta property="og:description" content="Mohon doa restu dan kehadiran Bapak/Ibu/Saudara/i.">
-  <meta property="og:image" content="assets/img/bg-cover.jpg">
+  <meta property="og:image" content="assets/img/bg-cover.jpeg">
   <link rel="icon" href="assets/img/pattern.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,6 +28,12 @@
   <!-- 1. COVER -->
   <section class="cover" id="cover" aria-labelledby="coverName">
     <div class="cover__bg" aria-hidden="true"></div>
+    <!-- Daun amplop: bergeser ke kiri & kanan saat undangan dibuka -->
+    <div class="cover__doors" aria-hidden="true">
+      <span class="cover__door cover__door--left"></span>
+      <span class="cover__door cover__door--right"></span>
+    </div>
+    <span class="cover__seal" aria-hidden="true"></span>
     <img class="cover__hero" src="assets/img/hero.png" alt="Ornamen hiasan undangan" width="640" height="800" loading="lazy" decoding="async">
     <span class="cover__flourish cover__flourish--left" aria-hidden="true"></span>
     <span class="cover__flourish cover__flourish--right" aria-hidden="true"></span>
@@ -40,6 +46,10 @@
       <h1 class="cover__name" id="coverName"></h1>
       <p class="cover__meta" id="coverMeta"></p>
       <p class="cover__date" id="coverDate"></p>
+      <div class="cover__guest" id="coverGuest" hidden>
+        <p class="cover__guest-label" id="coverGuestLabel"></p>
+        <p class="cover__guest-name" id="coverGuestName"></p>
+      </div>
       <button class="btn btn--gold" id="openBtn" type="button">Buka Undangan</button>
     </div>
     <svg class="cover__ornament" viewBox="0 0 240 40" aria-hidden="true" focusable="false">
@@ -51,7 +61,7 @@
 
   <main>
     <!-- 2. SALAM, DOA & KEPADA -->
-    <section class="section section--salam" id="salam" aria-labelledby="salamTitle">
+    <section class="section section--salam section--motif" id="salam" aria-labelledby="salamTitle">
       <div class="wrap">
         <p class="salam" id="salamGreeting"></p>
         <h2 class="section__title" id="salamTitle"></h2>
@@ -62,31 +72,49 @@
             <p class="guest-note" id="guestNote"></p>
           </header>
           <figure class="quote">
-            <blockquote class="quote__body"><p id="quoteText"></p></blockquote>
+            <span class="quote__rule" aria-hidden="true"></span>
+            <blockquote class="quote__body" id="quoteText"></blockquote>
             <figcaption class="quote__caption" id="quoteCaption"></figcaption>
           </figure>
         </div>
       </div>
+      <span class="salam__fade" aria-hidden="true"></span>
+      <a class="scroll-down-link scroll-down-arrow" href="#acara" data-iconfont="ETmodules" data-icon
+        aria-label="Gulir ke Detail Acara"></a>
     </section>
 
-    <!-- 3. DETAIL ACARA -->
-    <section class="section" id="acara" aria-labelledby="acaraTitle">
+    <!-- 3. DETAIL ACARA — satu section utuh berisi judul, lokasi & waktu, lalu
+         susunan acara (teks penuh tanpa cangkang kartu). Di layar pendek isinya
+         digulir di dalam section, mengikuti pola #salam/#galeri. -->
+    <section class="section section--polos" id="acara" aria-labelledby="acaraTitle">
       <div class="wrap">
+        <svg class="section__ornament" viewBox="0 0 240 40" aria-hidden="true" focusable="false">
+          <path d="M0 20h90M150 20h90" stroke="currentColor" stroke-width="1" opacity=".6" />
+          <path d="M120 4l4.5 11L136 20l-11.5 5L120 36l-4.5-11L104 20l11.5-5z" fill="none" stroke="currentColor"
+            stroke-width="1.2" />
+          <circle cx="120" cy="20" r="2" fill="currentColor" />
+        </svg>
         <h2 class="section__title" id="acaraTitle"></h2>
         <p class="section__lead" id="acaraLead"></p>
-        <div class="event-grid">
-          <article class="card">
-            <p class="card__label" id="eventDay"></p>
-            <p class="event-time" id="eventTime"></p>
-            <address class="event-address" id="eventAddress"></address>
+        <article class="card card--location">
+          <p class="card__label" id="eventDay"></p>
+          <p class="event-time" id="eventTime"></p>
+          <address class="event-address" id="eventAddress"></address>
+          <p class="event-address-detail" id="eventAddressDetail" hidden></p>
+          <div class="event-actions">
             <a class="btn btn--primary" id="mapsLink" href="#" target="_blank" rel="noopener"></a>
-          </article>
-          <article class="card">
-            <h3 class="card__title" id="agendaTitle"></h3>
-            <ol class="agenda" id="agendaList"></ol>
-          </article>
-        </div>
+            <a class="btn btn--ghost" id="icsLink" href="#" download="undangan-khitanan.ics" hidden></a>
+          </div>
+        </article>
+        <article class="card card--agenda">
+          <h3 class="card__title" id="agendaTitle"></h3>
+          <ol class="agenda" id="agendaList"></ol>
+          <p class="agenda__dresscode" id="agendaDresscode" hidden></p>
+          <p class="agenda__note" id="agendaNote"></p>
+        </article>
       </div>
+      <a class="scroll-down-link scroll-down-arrow" href="#countdown" data-iconfont="ETmodules" data-icon
+        aria-label="Gulir ke Hitung Mundur"></a>
     </section>
 
     <!-- 4. COUNTDOWN -->
@@ -103,10 +131,12 @@
         </div>
         <p class="countdown__done" id="countdownDone" role="status" hidden></p>
       </div>
+      <a class="scroll-down-link scroll-down-arrow" href="#galeri" data-iconfont="ETmodules" data-icon
+        aria-label="Gulir ke Galeri Foto"></a>
     </section>
 
     <!-- 4b. GALERI FOTO -->
-    <section class="section" id="galeri" aria-labelledby="galeriTitle" hidden>
+    <section class="section section--polos" id="galeri" aria-labelledby="galeriTitle" hidden>
       <div class="wrap">
         <h2 class="section__title" id="galeriTitle"></h2>
         <p class="section__lead" id="galeriLead"></p>
@@ -114,47 +144,61 @@
           <div class="gallery__viewport" id="galleryViewport">
             <div class="gallery__track" id="galleryTrack"></div>
           </div>
-          <button class="gallery__arrow gallery__arrow--prev" id="galleryPrev" type="button" aria-label="Foto sebelumnya">‹</button>
-          <button class="gallery__arrow gallery__arrow--next" id="galleryNext" type="button" aria-label="Foto berikutnya">›</button>
+          <div class="gallery__thumbs" id="galleryThumbs" role="group" aria-label="Pilih foto lewat thumbnail"></div>
           <div class="gallery__bar">
-            <div class="gallery__dots" id="galleryDots" role="group" aria-label="Pilih foto"></div>
             <p class="gallery__counter" id="galleryCounter" aria-hidden="true"></p>
             <button class="gallery__toggle" id="galleryToggle" type="button" aria-label="Jeda slideshow" aria-pressed="true">❚❚</button>
           </div>
           <p class="visually-hidden" id="galleryStatus" role="status" aria-live="polite"></p>
         </div>
       </div>
+      <a class="scroll-down-link scroll-down-arrow" href="#amplop" data-iconfont="ETmodules" data-icon
+        aria-label="Gulir ke Amplop Digital"></a>
     </section>
 
-    <!-- 4c. AMPLOP DIGITAL -->
-    <section class="section" id="amplop" aria-labelledby="amplopTitle" hidden>
-      <div class="wrap">
-        <h2 class="section__title" id="amplopTitle"></h2>
-        <p class="section__lead" id="amplopLead"></p>
-        <div class="card card--amplop">
-          <p class="amplop__bank" id="amplopBank"></p>
-          <p class="amplop__account" id="amplopAccount"></p>
-          <p class="amplop__holder" id="amplopHolder"></p>
-          <button class="btn btn--gold" id="copyAccount" type="button">Salin nomor</button>
+    <!-- 4c–5. AMPLOP DIGITAL & PENUTUP — satu panggung pin: maskot mulai tampil
+         di Amplop Digital lalu menetap di posisi layar yang sama sampai
+         Penutup. `.maskot-pin__stage` sticky (tinggi 0, tidak menggeser alur);
+         kedua section memesan band atas yang sama agar judul tak tertutup. -->
+    <div class="maskot-pin">
+      <div class="maskot-pin__stage">
+        <img class="maskot" src="assets/img/maskot.png" alt="Ilustrasi anak berbahagia" width="360" height="380"
+          loading="lazy" decoding="async">
+      </div>
+
+      <!-- 4c. AMPLOP DIGITAL -->
+      <section class="section section--motif" id="amplop" aria-labelledby="amplopTitle" hidden>
+        <div class="wrap">
+          <h2 class="section__title" id="amplopTitle"></h2>
+          <p class="section__lead" id="amplopLead"></p>
+          <div class="card card--amplop">
+            <p class="amplop__bank" id="amplopBank"></p>
+            <p class="amplop__account" id="amplopAccount"></p>
+            <p class="amplop__holder" id="amplopHolder"></p>
+            <button class="btn btn--gold" id="copyAccount" type="button">Salin nomor</button>
+          </div>
         </div>
-      </div>
-    </section>
+        <a class="scroll-down-link scroll-down-arrow" href="#penutup" data-iconfont="ETmodules" data-icon
+          aria-label="Gulir ke Penutup"></a>
+      </section>
 
-    <!-- 5. PENUTUP + AKSI -->
-    <section class="section section--closing" id="penutup" aria-labelledby="closingTitle">
-      <div class="wrap">
-        <img class="maskot" src="assets/img/maskot.png" alt="Ilustrasi anak berbahagia" width="360" height="360" loading="lazy" decoding="async">
-        <h2 class="section__title" id="closingTitle"></h2>
-        <p class="closing__text" id="closingText"></p>
-        <p class="closing__host" id="closingHost"></p>
-        <p class="closing__family" id="closingFamily"></p>
-        <footer class="closing__actions" id="footer">
-          <a class="btn btn--primary" id="rsvpBtn" href="#" target="_blank" rel="noopener" hidden></a>
-          <button class="btn btn--ghost" id="shareBtn" type="button" hidden>Bagikan Undangan</button>
-          <p class="closing__note" id="footerNote"></p>
-        </footer>
-      </div>
-    </section>
+      <!-- 5. PENUTUP + AKSI + KREDIT -->
+      <section class="section section--closing section--bgphoto" id="penutup" aria-labelledby="closingTitle">
+        <div class="wrap">
+          <h2 class="section__title" id="closingTitle"></h2>
+          <p class="closing__text" id="closingText"></p>
+          <p class="closing__host" id="closingHost"></p>
+          <p class="closing__family" id="closingFamily"></p>
+          <footer class="closing__actions" id="footer">
+            <a class="btn btn--primary" id="rsvpBtn" href="#" target="_blank" rel="noopener" hidden></a>
+            <button class="btn btn--ghost" id="shareBtn" type="button" hidden>Bagikan Undangan</button>
+          </footer>
+          <p class="site-credit">© Muhamad Habib - HNET Solution 2026</p>
+        </div>
+        <a class="scroll-down-link scroll-down-arrow scroll-down-link--up" href="#cover" data-iconfont="ETmodules"
+          data-icon aria-label="Kembali ke awal undangan"></a>
+      </section>
+    </div>
   </main>
 
   <!-- 5b. MUSIK -->

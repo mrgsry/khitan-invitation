@@ -48,11 +48,14 @@
     eventLead: 'Dengan memohon rahmat dan ridha Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir pada acara:',
     agendaTitle: 'Susunan Acara',
     maps: 'Lihat Lokasi',
+    icsBtn: 'Simpan ke Kalender',
+    dresscodeLabel: 'Dress code',
+    agendaNote: 'Merupakan kehormatan dan kebahagiaan bagi kami sekeluarga apabila Bapak/Ibu/Saudara/i berkenan hadir memberikan doa restu.',
     countdownTitle: 'Menuju Hari Bahagia',
     countdownLead: 'Hitung mundur menuju hari acara',
     countdownDone: 'Hari ini hari bahagia kami 🎉',
-    galleryTitle: 'Galeri Foto',
-    galleryLead: 'Momen kebersamaan ananda',
+    galleryTitle: 'Our Moments',
+    galleryLead: 'Momen bahagia yang kami abadikan dalam lensa',
     amplopTitle: 'Amplop Digital',
     amplopLead: 'Doa restu Anda adalah hadiah terindah. Jika ingin memberi tanda kasih, dapat melalui:',
     copyAccount: 'Salin nomor',
@@ -69,6 +72,7 @@
 
   var state = {
     guest: LABELS.guestFallback,
+    guestIsCustom: false,
     gallery: { folder: '', photos: [], altBase: 'ananda' },
     reduceMotion: window.matchMedia
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -124,6 +128,7 @@
   }
 
   /* ------------------------------------------------------- Nama tamu (?to=) */
+  // Mengembalikan nama tamu dari parameter ?to= ('' bila tidak ada).
   function readGuest() {
     var raw = '';
     try {
@@ -133,8 +138,7 @@
     }
     // Rapikan spasi dan batasi panjang; nilai tetap dimasukkan sebagai teks,
     // bukan HTML, sehingga tag/atribut tidak pernah dieksekusi.
-    raw = raw.replace(/\s+/g, ' ').trim().slice(0, 60);
-    return raw || LABELS.guestFallback;
+    return raw.replace(/\s+/g, ' ').trim().slice(0, 60);
   }
 
   /* ---------------------------------------------------------------- Cover */
@@ -155,13 +159,57 @@
     setText('coverName', child.name || '');
     setText('coverMeta', child.nickname ? 'Ananda ' + child.nickname : '');
     setText('coverDate', eventData.dayLabel || '');
+
+    // Blok tamu di amplop — tampil hanya saat link membawa ?to=.
+    var coverGuest = byId('coverGuest');
+    if (coverGuest) {
+      setText('coverGuestLabel', LABELS.guestEyebrow);
+      setText('coverGuestName', state.guest);
+      coverGuest.hidden = !state.guestIsCustom;
+    }
   }
 
   /* --------------------------------------------------------- Salam & Quote */
+  // Pecah config.quote menjadi blok-blok paragraf: teks Arab otomatis RTL,
+  // blok "Artinya …" mendapat gaya khusus. Semua via textContent (anti-XSS).
+  function renderQuote(target, text) {
+    if (!target) return;
+    target.textContent = '';
+    var blocks = String(text || '').split(/\n\s*\n/)
+      .map(function (block) { return block.trim(); })
+      .filter(function (block) { return block !== ''; });
+
+    if (!blocks.length) return;
+
+    if (blocks.length === 1) {
+      target.textContent = blocks[0];
+      return;
+    }
+
+    blocks.forEach(function (block) {
+      var p = document.createElement('p');
+      var arabic = (block.match(/[\u0600-\u06FF]/g) || []).length;
+      var letters = block.replace(/\s/g, '').length || 1;
+
+      if (arabic * 2 > letters) {
+        p.className = 'quote__arab';
+        p.dir = 'rtl';
+        p.lang = 'ar';
+      } else if (/^(artinya|arti)\b/i.test(block)) {
+        p.className = 'quote__meaning';
+      } else {
+        p.className = 'quote__latin';
+      }
+
+      p.textContent = block;
+      target.appendChild(p);
+    });
+  }
+
   function renderSalam() {
     setText('salamGreeting', LABELS.salam);
     setText('salamTitle', LABELS.salamTitle);
-    setText('quoteText', cfg.quote || '');
+    renderQuote(document.getElementById('quoteText'), cfg.quote);
     setText('quoteCaption', child.nickname ? 'Doa untuk ananda ' + child.nickname : (child.name || ''));
   }
 
@@ -184,6 +232,26 @@
     setText('eventTime', eventData.timeLabel || '');
     setText('eventAddress', eventData.address || '');
 
+    // Baris alamat lengkap opsional.
+    var addressDetail = byId('eventAddressDetail');
+    if (addressDetail) {
+      addressDetail.textContent = eventData.addressDetail || '';
+      addressDetail.hidden = !eventData.addressDetail;
+    }
+
+    // Tombol unduh kalender (.ics) — hanya saat tanggal valid.
+    var icsLink = byId('icsLink');
+    if (icsLink) {
+      if (dateValid) {
+        icsLink.href = buildIcsUrl(date);
+        icsLink.textContent = LABELS.icsBtn;
+        icsLink.hidden = false;
+      } else {
+        icsLink.hidden = true;
+        icsLink.removeAttribute('href');
+      }
+    }
+
     var mapsLink = byId('mapsLink');
     var mapsUrl = safeHttpUrl(eventData.mapsUrl || '');
     if (mapsLink) {
@@ -197,6 +265,16 @@
     }
 
     setText('agendaTitle', LABELS.agendaTitle);
+    setText('agendaNote', LABELS.agendaNote);
+
+    // Chip dress code opsional di kartu susunan acara.
+    var dresscode = byId('agendaDresscode');
+    if (dresscode) {
+      var dressValue = String(eventData.dressCode || '').trim();
+      dresscode.textContent = dressValue ? LABELS.dresscodeLabel + ': ' + dressValue : '';
+      dresscode.hidden = !dressValue;
+    }
+
     var agendaList = byId('agendaList');
     var agenda = Array.isArray(eventData.agenda) ? eventData.agenda.filter(Boolean) : [];
     if (!agendaList) return;
@@ -214,6 +292,55 @@
       var agendaCard = agendaList.closest('.card');
       if (agendaCard) agendaCard.hidden = true;
     }
+  }
+
+  /* ------------------------------------------------- Unduh acara (.ics) */
+  function icsEscape(value) {
+    return String(value == null ? '' : value)
+      .replace(/\\/g, '\\\\')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .replace(/\r?\n/g, '\\n');
+  }
+
+  function icsStamp(date) {
+    var pad = function (n) { return ('0' + n).slice(-2); };
+    return date.getUTCFullYear() +
+      pad(date.getUTCMonth() + 1) +
+      pad(date.getUTCDate()) + 'T' +
+      pad(date.getUTCHours()) +
+      pad(date.getUTCMinutes()) +
+      pad(date.getUTCSeconds()) + 'Z';
+  }
+
+  // Membangun file kalender dari dateISO; durasi default 4 jam (timeLabel
+  // "– Selesai" tidak membawa jam akhir yang pasti).
+  function buildIcsUrl(startDate) {
+    var end = new Date(startDate.getTime() + 4 * 60 * 60 * 1000);
+    var location = [eventData.address, eventData.addressDetail]
+      .filter(Boolean).join(', ');
+    var description = [];
+    if (eventData.timeLabel) description.push('Waktu: ' + eventData.timeLabel);
+    if (eventData.mapsUrl) description.push('Lokasi: ' + eventData.mapsUrl);
+    var lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Undangan ' + eventType + '//ID',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      'UID:' + Date.now() + '-' + Math.random().toString(36).slice(2, 10) + '@undangan',
+      'DTSTAMP:' + icsStamp(new Date()),
+      'DTSTART:' + icsStamp(startDate),
+      'DTEND:' + icsStamp(end),
+      'SUMMARY:' + icsEscape(LABELS.invitation + ' - ' + (child.name || '')),
+      'LOCATION:' + icsEscape(location),
+      'DESCRIPTION:' + icsEscape(description.join('\n')),
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ];
+    var blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    return URL.createObjectURL(blob);
   }
 
   /* -------------------------------------------------------------- Countdown */
@@ -293,12 +420,10 @@
     var root = byId('galleryGrid');
     var viewport = byId('galleryViewport');
     var track = byId('galleryTrack');
-    var dotsWrap = byId('galleryDots');
+    var thumbsWrap = byId('galleryThumbs');
     var counter = byId('galleryCounter');
     var toggle = byId('galleryToggle');
     var status = byId('galleryStatus');
-    var prevBtn = byId('galleryPrev');
-    var nextBtn = byId('galleryNext');
     var photos = Array.isArray(gallery.photos) ? gallery.photos.filter(function (item) {
       return typeof item === 'string' && item.trim() !== '';
     }) : [];
@@ -323,7 +448,7 @@
 
     var AUTO_MS = 6000;
     var slides = [];
-    var dots = [];
+    var thumbs = [];
     var current = 0;
     var frame = 0;
     var failed = 0;
@@ -335,7 +460,7 @@
     var focusPaused = false;
 
     track.textContent = '';
-    if (dotsWrap) dotsWrap.textContent = '';
+    if (thumbsWrap) thumbsWrap.textContent = '';
 
     function norm(index) {
       return ((index % photos.length) + photos.length) % photos.length;
@@ -380,7 +505,7 @@
       toggle.textContent = enabled ? '❚❚' : '▶';
     }
 
-    function paint(index, announce) {
+    function paint(index, announce, stripBehavior) {
       current = index;
       slides.forEach(function (el, i) {
         var active = i === current;
@@ -389,12 +514,32 @@
         if (active) el.setAttribute('aria-current', 'true');
         else el.removeAttribute('aria-current');
       });
-      dots.forEach(function (dot, i) {
-        if (i === current) dot.setAttribute('aria-current', 'true');
-        else dot.removeAttribute('aria-current');
+      thumbs.forEach(function (thumb, i) {
+        if (i === current) thumb.setAttribute('aria-current', 'true');
+        else thumb.removeAttribute('aria-current');
       });
+      syncThumbScroll(stripBehavior);
       if (counter) counter.textContent = (current + 1) + ' / ' + photos.length;
       if (announce && status) status.textContent = 'Foto ' + (current + 1) + ' dari ' + photos.length;
+    }
+
+    // Geser strip thumbnail agar thumb aktif selalu berada di tengah pandangan.
+    function syncThumbScroll(behavior) {
+      if (!thumbsWrap || !thumbs.length) return;
+      var el = thumbs[current];
+      if (!el || el.hidden) return;
+      var max = thumbsWrap.scrollWidth - thumbsWrap.clientWidth;
+      if (max <= 0) return;
+      var target = el.offsetLeft - (thumbsWrap.clientWidth - el.offsetWidth) / 2;
+      target = Math.max(0, Math.min(target, max));
+      if (behavior === 'smooth' && !state.reduceMotion && typeof thumbsWrap.scrollTo === 'function') {
+        thumbsWrap.scrollTo({ left: target, behavior: 'smooth' });
+        return;
+      }
+      var previousBehavior = thumbsWrap.style.scrollBehavior;
+      thumbsWrap.style.scrollBehavior = 'auto';
+      thumbsWrap.scrollLeft = target;
+      thumbsWrap.style.scrollBehavior = previousBehavior;
     }
 
     function goTo(index, animate, fromUser, announce) {
@@ -404,9 +549,10 @@
       if (!available(index)) return;
 
       current = index;
-      paint(index, false);
+      var smooth = animate && !state.reduceMotion;
+      paint(index, false, smooth ? 'smooth' : 'auto');
       var left = slides[index].offsetLeft;
-      if (animate && !state.reduceMotion) {
+      if (smooth) {
         if (typeof viewport.scrollTo === 'function') {
           viewport.scrollTo({ left: left, behavior: 'smooth' });
         } else {
@@ -421,7 +567,7 @@
 
       if (fromUser) {
         pauseByUser();
-        if (announce !== false) paint(index, true);
+        if (announce !== false) paint(index, true, smooth ? 'smooth' : 'auto');
       }
     }
 
@@ -468,7 +614,7 @@
       img.draggable = false;
       img.addEventListener('error', function () {
         btn.hidden = true;
-        if (dots[index]) dots[index].hidden = true;
+        if (thumbs[index]) thumbs[index].hidden = true;
         failed++;
         if (failed >= photos.length) {
           root.hidden = true;
@@ -484,22 +630,32 @@
       track.appendChild(btn);
       slides.push(btn);
 
-      if (dotsWrap) {
-        var dot = document.createElement('button');
-        dot.type = 'button';
-        dot.className = 'gallery__dot';
-        dot.setAttribute('aria-label', 'Tampilkan foto ' + (index + 1) + ' dari ' + photos.length);
-        dot.addEventListener('click', function () { goTo(index, true, true, true); });
-        dotsWrap.appendChild(dot);
-        dots.push(dot);
+      if (thumbsWrap) {
+        var thumb = document.createElement('button');
+        thumb.type = 'button';
+        thumb.className = 'gallery__thumb';
+        thumb.setAttribute('aria-label', 'Tampilkan foto ' + (index + 1) + ' dari ' + photos.length);
+        thumb.addEventListener('click', function () { goTo(index, true, true, true); });
+
+        var thumbImg = document.createElement('img');
+        thumbImg.alt = '';
+        thumbImg.loading = (index === 0 || gallery.lazy === false) ? 'eager' : 'lazy';
+        thumbImg.decoding = 'async';
+        thumbImg.width = 96;
+        thumbImg.height = 96;
+        thumbImg.draggable = false;
+        thumbImg.addEventListener('error', function () {
+          thumb.hidden = true;
+        }, { once: true });
+        thumbImg.src = folder + file;
+
+        thumb.appendChild(thumbImg);
+        thumbsWrap.appendChild(thumb);
+        thumbs.push(thumb);
       }
     });
 
-    if (photos.length < 2) {
-      if (dotsWrap) dotsWrap.hidden = true;
-      if (prevBtn) prevBtn.hidden = true;
-      if (nextBtn) nextBtn.hidden = true;
-    }
+    if (photos.length < 2 && thumbsWrap) thumbsWrap.hidden = true;
 
     viewport.addEventListener('scroll', requestScrollPaint, { passive: true });
     viewport.addEventListener('pointerdown', pauseByUser, { passive: true });
@@ -525,8 +681,6 @@
       }, 0);
     });
 
-    if (prevBtn) prevBtn.addEventListener('click', function () { goTo(current - 1, true, true, true); });
-    if (nextBtn) nextBtn.addEventListener('click', function () { goTo(current + 1, true, true, true); });
     if (toggle) toggle.addEventListener('click', function () {
       if (state.reduceMotion) return;
       userPaused = !userPaused;
@@ -653,6 +807,117 @@
 
     sceneUI = { refresh: requestPaint };
     requestPaint();
+  }
+
+  /* --------------------------------------------------------- Paralaks gulir */
+  function setupParallax() {
+    if (state.reduceMotion) return;
+
+    var scene = byId('pageScene');
+    var layers = scene ? scene.querySelectorAll('[data-scene-photo]') : [];
+    var salam = byId('salam');
+    var acara = byId('acara');
+    var countdownSection = byId('countdown');
+    var countdownScene = document.querySelector('.countdown-scene');
+    var frame = 0;
+
+    function progress(rect) {
+      // 0 saat elemen mulai masuk layar, 1 saat sudah lepas ke atas.
+      var value = (window.innerHeight - rect.top) / (window.innerHeight + rect.height);
+      return value < 0 ? 0 : value > 1 ? 1 : value;
+    }
+
+    function drift(el, value, distancePx) {
+      // Properti translate individual: tidak menabrak transform/scale yang ada.
+      el.style.translate = '0 ' + (-value * distancePx).toFixed(1) + 'px';
+    }
+
+    function paint() {
+      frame = 0;
+      if (document.documentElement.classList.contains('cover-lock')) return;
+
+      if (layers[0] && salam) {
+        drift(layers[0], progress(salam.getBoundingClientRect()), window.innerHeight * .06);
+      }
+      if (layers[1] && acara) {
+        drift(layers[1], progress(acara.getBoundingClientRect()), window.innerHeight * .12);
+      }
+      if (countdownScene && countdownSection && !countdownSection.hidden) {
+        drift(countdownScene, progress(countdownSection.getBoundingClientRect()), window.innerHeight * .08);
+      }
+    }
+
+    function requestPaint() {
+      if (frame) return;
+      frame = window.requestAnimationFrame(paint);
+    }
+
+    window.addEventListener('scroll', requestPaint, { passive: true });
+    window.addEventListener('resize', requestPaint);
+
+    parallaxUI = { refresh: requestPaint };
+    requestPaint();
+  }
+
+  /* -------------------------------- Ornamen akar pojok & simpul antar-section.
+  SVG disuntik sekali di init; animasinya murni CSS pada .is-inview yang sudah
+  di-toggle IntersectionObserver reveal — akar tumbuh ulang tiap masuk section.
+  Saat animasi tidak memungkinkan (reduced motion / tanpa IO), kontainer TIDAK
+  diberi kelas animasi sehingga ornamen tampil statis tergambar penuh. */
+  var ROOT_SVG =
+    '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+    '<path class="root-stem draw" d="M3 3C13 9 19 15 21 25C23 34 20 42 26 50C30 55 36 58 43 59" fill="none"/>' +
+    '<path class="root-twig draw" d="M21 25C27 23 31 17 29 11C28 8 24 8 23 11" fill="none"/>' +
+    '<path class="root-twig draw" d="M26 50C22 55 16 56 12 52" fill="none"/>' +
+    '<path class="root-leaf pop" d="M14 17C18 12 25 11 28 15C24 20 17 21 14 17Z"/>' +
+    '<path class="root-leaf pop" d="M33 44C38 40 45 41 46 46C41 50 35 49 33 44Z"/>' +
+    '<circle class="root-bud pop" cx="43" cy="59" r="1.8"/>' +
+    '<circle class="root-bud pop" cx="23" cy="11" r="1.3"/>' +
+    '</svg>';
+
+  var TIE_SVG =
+    '<svg viewBox="0 0 160 44" aria-hidden="true" focusable="false">' +
+    '<path class="tie-thread draw" d="M2 31C30 31 50 27 73 22" fill="none"/>' +
+    '<path class="tie-thread draw" d="M158 31C130 31 110 27 87 22" fill="none"/>' +
+    '<path class="tie-loop draw" d="M80 26C90 30 90 38 80 40C70 38 70 30 80 26" fill="none"/>' +
+    '<path class="tie-knot draw" d="M80 7L91 22L80 37L69 22Z" fill="none"/>' +
+    '<circle class="tie-dot pop" cx="80" cy="22" r="1.7"/>' +
+    '</svg>';
+
+  function setupSectionOrnaments() {
+    var canAnimate = !state.reduceMotion && 'IntersectionObserver' in window;
+    var sections = document.querySelectorAll('.section');
+
+    Array.prototype.forEach.call(sections, function (section, idx) {
+      if (section.querySelector('.section__roots')) return;
+
+      var roots = document.createElement('div');
+      roots.className = 'section__roots' + (canAnimate ? ' roots-anim' : '');
+      roots.setAttribute('aria-hidden', 'true');
+      ['tl', 'tr', 'bl', 'br'].forEach(function (corner) {
+        var span = document.createElement('span');
+        span.className = 'section__root section__root--' + corner;
+        span.innerHTML = ROOT_SVG;
+        roots.appendChild(span);
+      });
+      section.appendChild(roots);
+
+      if (idx > 0 && !section.querySelector('.section-tie')) {
+        var tie = document.createElement('div');
+        tie.className = 'section-tie' + (canAnimate ? ' tie-anim' : '');
+        tie.setAttribute('aria-hidden', 'true');
+        tie.innerHTML = TIE_SVG;
+        section.appendChild(tie);
+      }
+
+      if (canAnimate) {
+        // Panjang path dihitung dari geometri SVG agar animasi menggambar pas.
+        Array.prototype.forEach.call(section.querySelectorAll('.draw'), function (path) {
+          var len = Math.ceil(path.getTotalLength()) + 1;
+          path.style.setProperty('--len', String(len));
+        });
+      }
+    });
   }
 
   /* --------------------------------------------------------------- Lightbox */
@@ -957,8 +1222,6 @@
         });
       });
     }
-
-    setText('footerNote', sender.host ? '© ' + new Date().getFullYear() + ' ' + sender.host : '');
   }
 
   /* ---------------------------------------------------------------- Penutup */
@@ -979,6 +1242,7 @@
   var revealEvaluateAll = null;
   var galleryUI = null;
   var sceneUI = null;
+  var parallaxUI = null;
   var openingCover = false;
 
   function setupCoverLock() {
@@ -1026,6 +1290,7 @@
   /* -------------------------------------------------------- Navigasi snap */
   function snapTargets() {
     var items = [byId('cover')];
+    // Setiap section menjadi satu titik lompatan.
     Array.prototype.forEach.call(document.querySelectorAll('main .section'), function (el) {
       items.push(el);
     });
@@ -1330,11 +1595,14 @@
   /* --------------------------------------------------- Animasi masuk section */
   var REVEAL_GROUPS = [
     ['#salam', '#salamGreeting, #salamTitle, #guestEyebrow, #guestName, #guestNote, #quoteText, #quoteCaption', 55],
-    ['#acara', '#acaraTitle, #acaraLead, #eventDay, #eventTime, #eventAddress, #mapsLink, #agendaTitle, .agenda li', 50],
+    ['#acara', '.section__ornament, #acaraTitle, #acaraLead, #eventDay, #eventTime, #eventAddress, #eventAddressDetail, .event-actions, #agendaTitle, .agenda li, #agendaDresscode, #agendaNote', 50],
     ['#countdown', '#countdownTitle, #countdownLead, .count-box', 65],
-    ['#galeri', '#galeriTitle, #galeriLead, .gallery__item', 55],
+    ['#galeri', '#galeriTitle, #galeriLead, .gallery__item, .gallery__thumb', 55],
     ['#amplop', '#amplopTitle, #amplopLead, #amplopBank, #amplopAccount, #amplopHolder, #copyAccount', 50],
-    ['#penutup', '.maskot, #closingTitle, #closingText, #closingHost, #closingFamily, #rsvpBtn, #shareBtn, #footerNote', 45]
+    /* Maskot pinned: root panggung pin (bukan #penutup) supaya ikon sudah
+       muncul saat Amplop Digital masuk layar, sesuai posisinya yang baru. */
+    ['.maskot-pin', '.maskot', 0],
+    ['#penutup', '#closingTitle, #closingText, #closingHost, #closingFamily, #rsvpBtn, #shareBtn, .site-credit', 45]
   ];
 
   function setupReveal() {
@@ -1417,6 +1685,7 @@
     if (revealEvaluateAll) revealEvaluateAll();
     if (sceneUI) sceneUI.refresh();
     if (galleryUI) galleryUI.refresh();
+    if (parallaxUI) parallaxUI.refresh();
     revealChrome();
     focusSalam();
     openingCover = false;
@@ -1455,12 +1724,12 @@
     }
 
     cover.classList.add('is-opening');
-    // Teks section mulai muncul selagi veil memudar agar crossfade terasa halus.
+    // Teks section mulai muncul saat daun amplop mulai terbuka agar terlihat melewatinya.
     window.setTimeout(function () {
       if (revealEvaluateAll) revealEvaluateAll(true);
-    }, 220);
-    // Durasi terpanjang (ornamen kanan .78s) + jeda aman.
-    window.setTimeout(function () { finishOpen(cover); }, 950);
+    }, 500);
+    // Daun selesai bergeser pada jeda .5s + durasi 1.15s; tambah jeda aman.
+    window.setTimeout(function () { finishOpen(cover); }, 1750);
   }
 
   function setupCoverButton() {
@@ -1469,9 +1738,52 @@
     openBtn.addEventListener('click', openCover);
   }
 
+  /* ------------------------------------------------- Panah gulir antar-bagian */
+  /* Panah `.scroll-down-link` melompat ke bagian/babak berikutnya yang benar-
+     benar tampil (memakai urutan `snapTargets()`), dan dari bagian terakhir
+     kembali ke cover. `href` statis hanya cadangan bila JS tidak berjalan. */
+  function setupScrollDownLinks() {
+    var links = document.querySelectorAll('.scroll-down-link');
+    if (!links.length) return;
+
+    Array.prototype.forEach.call(links, function (link) {
+      link.addEventListener('click', function (e) {
+        if (document.documentElement.classList.contains('cover-lock')) {
+          e.preventDefault();
+          return;
+        }
+
+        var section = link.closest ? link.closest('.section') : null;
+        if (!section) return;
+
+        var list = snapTargets();
+        var cover = byId('cover');
+        var next = null;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] !== section && list[i].getBoundingClientRect().top > 4) {
+            next = list[i];
+            break;
+          }
+        }
+        if (!next) next = cover;
+
+        e.preventDefault();
+        if (!next) return;
+        // `scrollTo` dipakai (bukan `scrollIntoView`) agar lompatan jauh ke atas
+        // tidak dihentikan titik snap di tengah jalan.
+        window.scrollTo({
+          top: next === cover ? 0 : Math.round(next.getBoundingClientRect().top + window.scrollY),
+          behavior: state.reduceMotion ? 'auto' : 'smooth'
+        });
+      });
+    });
+  }
+
   /* ------------------------------------------------------------------ Init */
   function init() {
-    state.guest = readGuest();
+    var guestRaw = readGuest();
+    state.guest = guestRaw || LABELS.guestFallback;
+    state.guestIsCustom = !!guestRaw;
 
     renderCover();
     renderSalam();
@@ -1480,11 +1792,14 @@
     setupCountdown();
     setupGallery();
     setupBackgroundScene();
+    setupParallax();
+    setupSectionOrnaments();
     setupAmplop();
     setupMusic();
     setupFooter();
     renderClosing();
     setupSectionNav();
+    setupScrollDownLinks();
     setupProgress();
     setupAutoScroll();
     setupCoverButton();
@@ -1498,6 +1813,7 @@
       if (revealEvaluateAll) revealEvaluateAll();
       if (sceneUI) sceneUI.refresh();
       if (galleryUI) galleryUI.refresh();
+      if (parallaxUI) parallaxUI.refresh();
       revealChrome();
     }
   }
